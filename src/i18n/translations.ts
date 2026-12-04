@@ -33,6 +33,7 @@ export const translations = {
       searchTitle: '全局指令面板 (⌘K 或 /)',
       switchLang: '切换语言',
       switchTheme: '切换深色/浅色模式',
+      switchFestive: '切换圣诞限定主题',
       backToTop: '回到顶部',
     },
     footer: {
@@ -247,6 +248,7 @@ export const translations = {
       searchTitle: 'Command Palette (⌘K or /)',
       switchLang: 'Language',
       switchTheme: 'Toggle theme',
+      switchFestive: 'Toggle Christmas Theme',
       backToTop: 'Back to top',
     },
     footer: {

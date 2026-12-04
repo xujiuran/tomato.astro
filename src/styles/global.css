@@ -72,6 +72,67 @@ html.dark {
 }
 
 /* ===================================================
+   Geek Winter Night · Algorave Christmas Edition
+   =================================================== */
+html[data-festive="christmas"] {
+  --bg-primary: #f7f4ec;
+  --bg-secondary: #ede7da;
+  --bg-tertiary: #e1d9c8;
+  --border-primary: #c9beaa;
+  --border-secondary: #dad1c0;
+  --text-primary: #121c17;
+  --text-secondary: #32463c;
+  --text-tertiary: #52685d;
+  --accent: #b01b36;
+  --accent-hover: #8a1228;
+  --accent-subtle: rgba(176, 27, 54, 0.10);
+  --surface-primary: #fcfaf5;
+  --surface-subtle: #ede7da;
+  --card-bg: #fcfaf5;
+  --card-border: #c9beaa;
+  --algo-green: #125c3a;
+  --algo-on-green: #ffffff;
+  --algo-magenta: #b01b36;
+  --algo-on-magenta: #ffffff;
+  --algo-crimson: #b01b36;
+  --algo-amber: #8f5c00;
+  --algo-buffer: #faf7f0;
+  --algo-grid-dot: rgba(18, 92, 58, 0.11);
+  --xmas-gold: #9a6500;
+  --xmas-crimson: #b01b36;
+  --xmas-pine: #125c3a;
+}
+
+html.dark[data-festive="christmas"] {
+  --bg-primary: #040907;
+  --bg-secondary: #0a1410;
+  --bg-tertiary: #11201a;
+  --border-primary: #1e342b;
+  --border-secondary: #14251e;
+  --text-primary: #f2f7f4;
+  --text-secondary: #a1bcb0;
+  --text-tertiary: #6e8d80;
+  --accent: #f5c451;
+  --accent-hover: #ffd97d;
+  --accent-subtle: rgba(245, 196, 81, 0.13);
+  --surface-primary: #09120f;
+  --surface-subtle: #11201a;
+  --card-bg: #070e0b;
+  --card-border: #1e342b;
+  --algo-green: #f5c451;
+  --algo-on-green: #040907;
+  --algo-magenta: #ff4769;
+  --algo-on-magenta: #040907;
+  --algo-crimson: #ff4769;
+  --algo-amber: #38d996;
+  --algo-buffer: #08110e;
+  --algo-grid-dot: rgba(245, 196, 81, 0.09);
+  --xmas-gold: #f5c451;
+  --xmas-crimson: #ff4769;
+  --xmas-pine: #38d996;
+}
+
+/* ===================================================
    Site-Wide Algorave Source Floor Surface Cohesion
    =================================================== */
 body {
@@ -107,6 +168,7 @@ header {
 .desktop-nav-link,
 #quick-search-btn,
 .lang-toggle-btn,
+.festive-toggle-btn,
 .theme-toggle-btn,
 header a[aria-label="GitHub"],
 .project-card,
@@ -120,6 +182,180 @@ main .rounded-lg {
 
 html.dark .lang-popover {
   background-color: rgba(11, 14, 12, 0.96) !important;
+}
+
+html.dark[data-festive="christmas"] .lang-popover {
+  background-color: rgba(9, 18, 15, 0.96) !important;
+}
+
+.festive-only {
+  display: none;
+}
+
+.festive-only-block {
+  display: none;
+}
+
+.festive-only-grid {
+  display: none;
+}
+
+.festive-santa-hat {
+  display: none;
+  position: absolute;
+  top: -7px;
+  right: -6px;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.festive-garland {
+  display: none;
+}
+
+html[data-festive="christmas"] .festive-only {
+  display: inline-flex;
+}
+
+html[data-festive="christmas"] .festive-only-block {
+  display: block;
+}
+
+html[data-festive="christmas"] .festive-only-grid {
+  display: grid;
+}
+
+html[data-festive="christmas"] .festive-santa-hat {
+  display: block;
+}
+
+html[data-festive="christmas"] body {
+  background-image:
+    radial-gradient(ellipse 65% 42% at 15% 0%, rgba(217, 155, 38, 0.12), transparent 70%),
+    radial-gradient(ellipse 55% 40% at 85% 0%, rgba(176, 27, 54, 0.08), transparent 70%),
+    radial-gradient(var(--algo-grid-dot) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 24px 24px;
+  background-repeat: no-repeat, no-repeat, repeat;
+}
+
+html.dark[data-festive="christmas"] body {
+  background-image:
+    radial-gradient(ellipse 65% 45% at 16% 0%, rgba(20, 120, 80, 0.24), transparent 72%),
+    radial-gradient(ellipse 55% 40% at 86% 2%, rgba(210, 38, 70, 0.16), transparent 72%),
+    radial-gradient(ellipse 45% 28% at 50% 0%, rgba(245, 196, 81, 0.08), transparent 70%),
+    radial-gradient(var(--algo-grid-dot) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px;
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat;
+}
+
+html:not([data-festive="christmas"]) #festive-snow-canvas {
+  display: none;
+}
+
+#festive-light-rail {
+  display: none;
+}
+
+@keyframes festive-rail-pulse {
+  0%, 100% { opacity: 0.88; }
+  50% { opacity: 0.56; }
+}
+
+html[data-festive="christmas"] #festive-light-rail {
+  display: block;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 60;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--xmas-gold) 0px,
+    var(--xmas-gold) 10px,
+    transparent 10px,
+    transparent 18px,
+    var(--xmas-crimson) 18px,
+    var(--xmas-crimson) 28px,
+    transparent 28px,
+    transparent 36px,
+    var(--xmas-pine) 36px,
+    var(--xmas-pine) 46px,
+    transparent 46px,
+    transparent 54px
+  );
+  animation: festive-rail-pulse 5s ease-in-out infinite;
+}
+
+@keyframes xmas-bulb-twinkle {
+  0%, 100% {
+    opacity: 0.95;
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    opacity: 0.42;
+    transform: translateY(0.5px) scale(0.88);
+  }
+}
+
+html[data-festive="christmas"] .festive-garland {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 18px;
+  padding: 0 14px;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 45;
+}
+
+.festive-bulb {
+  position: relative;
+  display: inline-block;
+  width: 6px;
+  height: 8px;
+  margin-top: 5px;
+  border-radius: 1px 1px 3px 3px;
+  background-color: var(--bulb-color, #ffd166);
+  box-shadow: 0 2px 8px var(--bulb-color, #ffd166), 0 0 3px var(--bulb-color, #ffd166);
+  animation: xmas-bulb-twinkle 2.6s ease-in-out infinite;
+  flex-shrink: 0;
+}
+
+.festive-bulb::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 2px;
+  height: 5px;
+  transform: translateX(-50%);
+  background-color: var(--border-primary);
+}
+
+.festive-bulb:nth-child(4n+1) { --bulb-color: #ffd166; animation-delay: 0s; }
+.festive-bulb:nth-child(4n+2) { --bulb-color: #ff3b5c; animation-delay: 0.65s; }
+.festive-bulb:nth-child(4n+3) { --bulb-color: #38d996; animation-delay: 1.3s; }
+.festive-bulb:nth-child(4n+4) { --bulb-color: #f0f9ff; animation-delay: 1.95s; }
+
+html:not(.dark)[data-festive="christmas"] .festive-bulb:nth-child(4n+4) {
+  --bulb-color: #125c3a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-festive="christmas"] #festive-light-rail {
+    animation: none;
+    opacity: 0.85;
+  }
+  .festive-bulb {
+    animation: none;
+    opacity: 0.9;
+  }
 }
 
 ::-webkit-scrollbar {

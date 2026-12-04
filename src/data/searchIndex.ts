@@ -5,7 +5,7 @@ export interface SearchItem {
   category: 'nav' | 'post' | 'tool' | 'thought' | 'action';
   categoryLabel: string;
   url?: string;
-  actionId?: 'toggle-theme' | 'copy-link' | 'scroll-top' | 'open-rss' | 'open-github' | 'toggle-zen';
+  actionId?: 'toggle-theme' | 'toggle-festive' | 'copy-link' | 'scroll-top' | 'open-rss' | 'open-github' | 'toggle-zen';
   iconType: 'nav' | 'post' | 'tool' | 'thought' | 'action';
   badge?: string;
   keywords?: string[];
@@ -23,6 +23,17 @@ export const searchIndex: SearchItem[] = [
     iconType: 'action',
     badge: 'Theme',
     keywords: ['dark', 'light', 'theme', '主题', '黑夜', '白天', '深色', '浅色', '切换', 'mode'],
+  },
+  {
+    id: 'act-toggle-festive',
+    title: '切换圣诞限定主题',
+    description: '开启或关闭极客冬夜 · 圣诞限定配色与飘雪氛围',
+    category: 'action',
+    categoryLabel: '快捷指令',
+    actionId: 'toggle-festive',
+    iconType: 'action',
+    badge: 'Xmas',
+    keywords: ['christmas', 'xmas', 'snow', 'festive', '圣诞', '圣诞节', '雪花', '节日', '主题'],
   },
   {
     id: 'act-copy-link',

@@ -1,0 +1,184 @@
+---
+// FestiveToggle.astro
+// Geek Winter Night Christmas Mode Switcher with View Transition Circular Ripple
+interface Props {
+  id?: string;
+  class?: string;
+}
+
+const { id = 'festive-toggle-btn', class: className = '' } = Astro.props;
+---
+
+<button
+  type="button"
+  id={id}
+  aria-label="切换圣诞限定主题"
+  aria-pressed="true"
+  title="切换圣诞限定主题"
+  data-i18n-title="header.switchFestive"
+  data-i18n-aria="header.switchFestive"
+  class:list={[
+    "festive-toggle-btn group relative inline-flex h-8.5 w-8.5 items-center justify-center border border-[var(--border-primary)] bg-[var(--card-bg)]/90 backdrop-blur-md text-[var(--text-secondary)] transition-all duration-300 hover:border-[var(--accent)] hover:text-[var(--accent)] active:scale-90 cursor-pointer overflow-hidden shadow-2xs select-none",
+    className
+  ]}
+>
+  <!-- Active Christmas status pixel indicator -->
+  <span
+    class="festive-active-dot pointer-events-none absolute top-1 right-1 h-1 w-1 bg-[var(--xmas-gold,#f5c451)] transition-opacity duration-200"
+    aria-hidden="true"
+  ></span>
+
+  <!-- Minimal geometric pine-tree icon -->
+  <svg
+    class="h-4 w-4 transition-transform duration-200 group-hover:scale-105"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="2"
+    stroke-linecap="square"
+    stroke-linejoin="miter"
+  >
+    <polygon points="12 3 6 11 10 11 5 17 19 17 14 11 18 11 12 3"></polygon>
+    <line x1="12" y1="17" x2="12" y2="21"></line>
+  </svg>
+</button>
+
+<script>
+  let isFestiveTransitioning = false;
+
+  function isFestiveMode(): boolean {
+    return document.documentElement.getAttribute('data-festive') === 'christmas';
+  }
+
+  function updateFestiveButtons(active: boolean) {
+    const buttons = document.querySelectorAll('.festive-toggle-btn');
+    buttons.forEach((btn) => {
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      const label = active ? '圣诞限定主题已开启，点击关闭' : '圣诞限定主题已关闭，点击开启';
+      btn.setAttribute('aria-label', label);
+      btn.setAttribute('title', label);
+
+      const dot = btn.querySelector('.festive-active-dot') as HTMLElement | null;
+      if (dot) {
+        dot.style.opacity = active ? '1' : '0';
+      }
+
+      if (active) {
+        btn.classList.add('text-[var(--xmas-gold,#f5c451)]', 'border-[var(--xmas-gold,#f5c451)]/50');
+      } else {
+        btn.classList.remove('text-[var(--xmas-gold,#f5c451)]', 'border-[var(--xmas-gold,#f5c451)]/50');
+      }
+    });
+  }
+
+  function applyFestiveState(active: boolean) {
+    if (active) {
+      document.documentElement.setAttribute('data-festive', 'christmas');
+      localStorage.setItem('tomatox_festive', 'christmas');
+    } else {
+      document.documentElement.removeAttribute('data-festive');
+      localStorage.setItem('tomatox_festive', 'off');
+    }
+    updateFestiveButtons(active);
+    window.dispatchEvent(new CustomEvent('tomatox:festive-change', { detail: { active } }));
+  }
+
+  async function executeFestiveToggle(sourceEl?: HTMLElement, coords?: { x: number; y: number }) {
+    if (isFestiveTransitioning) return;
+
+    const nextActive = !isFestiveMode();
+
+    let x = window.innerWidth / 2;
+    let y = 0;
+    if (coords && coords.x > 0 && coords.y > 0) {
+      x = coords.x;
+      y = coords.y;
+    } else if (sourceEl) {
+      const rect = sourceEl.getBoundingClientRect();
+      x = rect.left + rect.width / 2;
+      y = rect.top + rect.height / 2;
+    }
+
+    const endRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y)
+    );
+
+    const supportsViewTransition =
+      typeof document !== 'undefined' &&
+      'startViewTransition' in document &&
+      !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (!supportsViewTransition) {
+      applyFestiveState(nextActive);
+      return;
+    }
+
+    isFestiveTransitioning = true;
+    document.documentElement.classList.add('theme-transitioning');
+    if (sourceEl) {
+      sourceEl.style.viewTransitionName = 'festive-toggle-btn';
+    }
+
+    try {
+      const transition = (document as any).startViewTransition(() => {
+        applyFestiveState(nextActive);
+      });
+
+      await transition.ready;
+
+      const clipPath = [
+        `circle(0px at ${x}px ${y}px)`,
+        `circle(${endRadius}px at ${x}px ${y}px)`,
+      ];
+
+      if (typeof document.documentElement.animate === 'function') {
+        const animation = document.documentElement.animate(
+          { clipPath },
+          {
+            duration: 380,
+            easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+            pseudoElement: '::view-transition-new(root)',
+          }
+        );
+        await animation.finished;
+      }
+
+      await transition.finished;
+    } catch (_err) {
+      applyFestiveState(nextActive);
+    } finally {
+      if (sourceEl) {
+        sourceEl.style.viewTransitionName = '';
+      }
+      document.documentElement.classList.remove('theme-transitioning');
+      isFestiveTransitioning = false;
+    }
+  }
+
+  (window as any).__toggleFestive = (sourceEl?: HTMLElement, coords?: { x: number; y: number }) => {
+    const target = sourceEl || (document.getElementById('festive-toggle-btn') as HTMLElement) || undefined;
+    return executeFestiveToggle(target, coords);
+  };
+
+  function setupFestiveToggle() {
+    updateFestiveButtons(isFestiveMode());
+
+    const buttons = document.querySelectorAll('.festive-toggle-btn');
+    buttons.forEach((btn) => {
+      if ((btn as any)._hasFestiveListener) return;
+      (btn as any)._hasFestiveListener = true;
+
+      btn.addEventListener('click', (e: any) => {
+        e.stopPropagation();
+        const x = e.clientX && e.clientX > 0 ? e.clientX : undefined;
+        const y = e.clientY && e.clientY > 0 ? e.clientY : undefined;
+        executeFestiveToggle(btn as HTMLElement, x && y ? { x, y } : undefined);
+      });
+    });
+  }
+
+  setupFestiveToggle();
+  document.addEventListener('astro:page-load', setupFestiveToggle);
+  document.addEventListener('astro:after-swap', setupFestiveToggle);
+</script>

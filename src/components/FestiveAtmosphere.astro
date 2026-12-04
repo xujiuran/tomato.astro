@@ -1,0 +1,240 @@
+---
+// FestiveAtmosphere.astro
+// Persisted Geek Winter Night light rail & layered 6-point crystal snowflake canvas
+---
+
+<div id="festive-atmosphere-root" transition:persist="festive-atmosphere" aria-hidden="true">
+  <div id="festive-light-rail"></div>
+  <canvas
+    id="festive-snow-canvas"
+    class="pointer-events-none fixed inset-0 z-[5] h-full w-full transition-opacity duration-300"
+  ></canvas>
+</div>
+
+<script>
+  interface SnowParticle {
+    x: number;
+    y: number;
+    vy: number;
+    vx: number;
+    size: number;
+    alpha: number;
+    layer: 'fg' | 'mid' | 'bg';
+    tone: 'base' | 'gold' | 'pine';
+    phase: number;
+    angle: number;
+    spin: number;
+  }
+
+  function initFestiveSnow() {
+    if ((window as any).__festiveSnowInit) return;
+    (window as any).__festiveSnowInit = true;
+
+    const canvasEl = document.getElementById('festive-snow-canvas') as HTMLCanvasElement | null;
+    if (!canvasEl) return;
+
+    const ctx = canvasEl.getContext('2d');
+    if (!ctx) return;
+
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+    let rafId: number | null = null;
+    let particles: SnowParticle[] = [];
+
+    const reducedMotionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    function targetCount(): number {
+      return window.innerWidth < 768 ? 48 : 90;
+    }
+
+    function createParticle(randomY: boolean): SnowParticle {
+      const r = Math.random();
+      const layer: 'fg' | 'mid' | 'bg' = r > 0.78 ? 'fg' : r > 0.4 ? 'mid' : 'bg';
+      const toneRoll = Math.random();
+      const tone: 'base' | 'gold' | 'pine' =
+        toneRoll > 0.74 ? 'gold' : toneRoll > 0.6 ? 'pine' : 'base';
+
+      const size =
+        layer === 'fg'
+          ? 4.5 + Math.random() * 2.0
+          : layer === 'mid'
+          ? 2.5 + Math.random() * 1.3
+          : 1.5 + Math.random() * 0.7;
+
+      const vy =
+        layer === 'fg'
+          ? 0.62 + Math.random() * 0.45
+          : layer === 'mid'
+          ? 0.42 + Math.random() * 0.35
+          : 0.25 + Math.random() * 0.25;
+
+      const alpha =
+        layer === 'fg'
+          ? 0.68 + Math.random() * 0.24
+          : layer === 'mid'
+          ? 0.54 + Math.random() * 0.24
+          : 0.42 + Math.random() * 0.22;
+
+      return {
+        x: Math.random() * width,
+        y: randomY ? Math.random() * height : -12,
+        vy,
+        vx: (Math.random() - 0.5) * 0.28,
+        size,
+        alpha,
+        layer,
+        tone,
+        phase: Math.random() * Math.PI * 2,
+        angle: Math.random() * Math.PI * 2,
+        spin: (Math.random() - 0.5) * 0.012,
+      };
+    }
+
+    function resize() {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvasEl!.width = Math.floor(width * dpr);
+      canvasEl!.height = Math.floor(height * dpr);
+      ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      const count = targetCount();
+      if (particles.length === 0) {
+        particles = Array.from({ length: count }, () => createParticle(true));
+      } else if (particles.length < count) {
+        while (particles.length < count) particles.push(createParticle(true));
+      } else if (particles.length > count) {
+        particles.length = count;
+      }
+    }
+
+    function updateReadingOpacity() {
+      const isReadingPost = window.location.pathname.startsWith('/posts/') && window.location.pathname !== '/posts/';
+      canvasEl!.style.opacity = isReadingPost ? '0.45' : '0.95';
+    }
+
+    function isFestiveActive(): boolean {
+      return document.documentElement.getAttribute('data-festive') === 'christmas';
+    }
+
+    function shouldAnimate(): boolean {
+      return isFestiveActive() && !document.hidden && !reducedMotionQuery.matches;
+    }
+
+    function drawCrystal(x: number, y: number, r: number, angle: number, color: string, glow: boolean) {
+      ctx!.save();
+      ctx!.translate(x, y);
+      ctx!.rotate(angle);
+      ctx!.strokeStyle = color;
+      ctx!.lineWidth = 1.1;
+      if (glow) {
+        ctx!.shadowColor = color;
+        ctx!.shadowBlur = 4;
+      }
+      ctx!.beginPath();
+      for (let k = 0; k < 3; k++) {
+        const a = (k * Math.PI) / 3;
+        const dx = Math.cos(a) * r;
+        const dy = Math.sin(a) * r;
+        ctx!.moveTo(-dx, -dy);
+        ctx!.lineTo(dx, dy);
+      }
+      ctx!.stroke();
+      ctx!.restore();
+    }
+
+    function drawDiamond(x: number, y: number, r: number, color: string) {
+      ctx!.fillStyle = color;
+      ctx!.beginPath();
+      ctx!.moveTo(x, y - r);
+      ctx!.lineTo(x + r * 0.72, y);
+      ctx!.lineTo(x, y + r);
+      ctx!.lineTo(x - r * 0.72, y);
+      ctx!.closePath();
+      ctx!.fill();
+    }
+
+    function drawFrame(now: number) {
+      if (!shouldAnimate()) {
+        rafId = null;
+        return;
+      }
+
+      const isDark = document.documentElement.classList.contains('dark');
+      ctx!.clearRect(0, 0, width, height);
+
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        p.y += p.vy;
+        p.x += p.vx + Math.sin(now * 0.00075 + p.phase) * 0.22;
+        p.angle += p.spin;
+
+        if (p.y > height + 12) {
+          particles[i] = createParticle(false);
+          continue;
+        }
+        if (p.x < -12) p.x = width + 10;
+        if (p.x > width + 12) p.x = -10;
+
+        let color: string;
+        if (isDark) {
+          if (p.tone === 'gold') {
+            color = `rgba(245, 196, 81, ${p.alpha.toFixed(3)})`;
+          } else if (p.tone === 'pine') {
+            color = `rgba(56, 217, 150, ${(p.alpha * 0.78).toFixed(3)})`;
+          } else {
+            color = `rgba(242, 247, 244, ${p.alpha.toFixed(3)})`;
+          }
+        } else {
+          const lightAlpha = Math.min(0.72, p.alpha * 0.78);
+          if (p.tone === 'gold') {
+            color = `rgba(154, 101, 0, ${lightAlpha.toFixed(3)})`;
+          } else if (p.tone === 'pine') {
+            color = `rgba(18, 92, 58, ${lightAlpha.toFixed(3)})`;
+          } else {
+            color = `rgba(50, 70, 60, ${(lightAlpha * 0.88).toFixed(3)})`;
+          }
+        }
+
+        if (p.layer === 'fg') {
+          drawCrystal(p.x, p.y, p.size, p.angle, color, isDark);
+        } else if (p.layer === 'mid') {
+          drawDiamond(p.x, p.y, p.size * 0.85, color);
+        } else {
+          ctx!.fillStyle = color;
+          ctx!.fillRect(Math.round(p.x), Math.round(p.y), p.size, p.size);
+        }
+      }
+
+      rafId = requestAnimationFrame(drawFrame);
+    }
+
+    function syncLoop() {
+      updateReadingOpacity();
+      if (shouldAnimate()) {
+        if (rafId === null) {
+          rafId = requestAnimationFrame(drawFrame);
+        }
+      } else {
+        if (rafId !== null) {
+          cancelAnimationFrame(rafId);
+          rafId = null;
+        }
+        ctx!.clearRect(0, 0, width, height);
+      }
+    }
+
+    resize();
+    syncLoop();
+
+    window.addEventListener('resize', resize, { passive: true });
+    document.addEventListener('visibilitychange', syncLoop);
+    window.addEventListener('tomatox:festive-change', syncLoop);
+    window.addEventListener('tomatox:theme-change', syncLoop);
+    document.addEventListener('astro:page-load', syncLoop);
+    reducedMotionQuery.addEventListener('change', syncLoop);
+  }
+
+  initFestiveSnow();
+</script>

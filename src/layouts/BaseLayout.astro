@@ -2,6 +2,7 @@
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import ZenBackground from '../components/ZenBackground.astro';
+import FestiveAtmosphere from '../components/FestiveAtmosphere.astro';
 import BackToTop from '../components/BackToTop.astro';
 import CommandPalette from '../components/CommandPalette.astro';
 import SharePosterModal from '../components/SharePosterModal.astro';
@@ -26,7 +27,7 @@ const isAlgoraveHome = true;
 ---
 
 <!doctype html>
-<html lang="zh-CN" data-algorave="true">
+<html lang="zh-CN" data-algorave="true" data-festive="christmas">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -62,6 +63,18 @@ const isAlgoraveHome = true;
         } catch (_) {}
       }
 
+      function applyFestive(targetDoc) {
+        try {
+          const doc = targetDoc || document;
+          const stored = localStorage.getItem('tomatox_festive');
+          if (stored === 'off') {
+            doc.documentElement.removeAttribute('data-festive');
+          } else {
+            doc.documentElement.setAttribute('data-festive', 'christmas');
+          }
+        } catch (_) {}
+      }
+
       function applyLang(targetDoc) {
         try {
           const doc = targetDoc || document;
@@ -76,6 +89,7 @@ const isAlgoraveHome = true;
 
       // 1. Initial execution on page load/refresh
       applyStageMode(document, window.location.pathname);
+      applyFestive(document);
       applyTheme();
       applyLang();
 
@@ -84,6 +98,7 @@ const isAlgoraveHome = true;
         if (ev && ev.newDocument) {
           const nextPath = (ev.to && ev.to.pathname) || (ev.newDocument.location && ev.newDocument.location.pathname) || window.location.pathname;
           applyStageMode(ev.newDocument, nextPath);
+          applyFestive(ev.newDocument);
           applyTheme(ev.newDocument);
           applyLang(ev.newDocument);
         }
@@ -92,6 +107,7 @@ const isAlgoraveHome = true;
       // 3. Immediately after DOM swap fallback
       document.addEventListener('astro:after-swap', function () {
         applyStageMode(document, window.location.pathname);
+        applyFestive(document);
         applyTheme(document);
         applyLang(document);
       });
@@ -122,6 +138,7 @@ const isAlgoraveHome = true;
 
     <!-- Generative Zen Canvas Background (Persisted across page transitions) -->
     <ZenBackground />
+    <FestiveAtmosphere />
 
     <Header currentPath={currentPath} containerClass="max-w-6xl" />
 

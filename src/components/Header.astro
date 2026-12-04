@@ -1,5 +1,6 @@
 ---
 import ThemeToggle from './ThemeToggle.astro';
+import FestiveToggle from './FestiveToggle.astro';
 import LanguageToggle from './LanguageToggle.astro';
 import TomatoXWordmark from './TomatoXWordmark.astro';
 
@@ -50,10 +51,15 @@ const navItems = [
 ---
 
 <header transition:persist="site-header" class="sticky top-0 z-50 w-full border-b border-[var(--border-primary)] bg-[var(--bg-primary)]/80 backdrop-blur-md transition-colors">
-  <div class:list={["mx-auto flex items-center justify-between px-3.5 py-2.5 sm:px-6 sm:py-3", containerClass]}>
+  <div class:list={["mx-auto flex items-center justify-between px-3 py-2.5 sm:px-6 sm:py-3", containerClass]}>
     <!-- Brand / Title -->
     <a href="/" data-brand-home data-astro-prefetch="viewport" class="group flex items-center gap-2 sm:gap-2.5 focus:outline-hidden shrink-0">
-      <div class="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-primary)] shadow-xs transition-transform group-hover:scale-105 overflow-hidden p-0.5">
+      <div class="relative flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--surface-subtle)] border border-[var(--border-primary)] shadow-xs transition-transform group-hover:scale-105 p-0.5">
+        <svg class="festive-santa-hat h-5 w-5" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <polygon points="5,15 16,4 20,16" fill="#dc2626"/>
+          <rect x="3" y="14" width="18" height="4" rx="1" fill="#f8fafc"/>
+          <rect x="14" y="2" width="4" height="4" rx="1" fill="#f8fafc"/>
+        </svg>
         <svg class="h-full w-full" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
           <defs>
             <linearGradient id="hdr-masc-icon" x1="15" y1="20" x2="105" y2="105" gradientUnits="userSpaceOnUse">
@@ -73,7 +79,7 @@ const navItems = [
       <div class="flex flex-col justify-center min-w-0">
         <div class="flex items-center gap-1 shrink-0 whitespace-nowrap">
           <TomatoXWordmark size="sm" />
-          <span class="text-xs font-semibold text-[var(--text-primary)]" data-i18n="header.subtitle">· 随笔</span>
+          <span class="hidden sm:inline text-xs font-semibold text-[var(--text-primary)]" data-i18n="header.subtitle">· 随笔</span>
         </div>
         <p class="hidden text-[10px] text-[var(--text-secondary)] sm:block -mt-0.5 mono truncate" data-i18n="header.motto">
           xujiuran.top · 代码与日常
@@ -143,12 +149,15 @@ const navItems = [
       <!-- Language Selector -->
       <LanguageToggle id="lang-toggle-btn" />
 
+      <!-- Festive Christmas Mode Switcher -->
+      <FestiveToggle id="festive-toggle-btn" />
+
       <!-- Theme Switcher -->
       <ThemeToggle id="theme-toggle-btn" />
     </nav>
 
     <!-- Mobile Action Controls (< md) -->
-    <div class="flex md:hidden items-center gap-1.5 shrink-0">
+    <div class="flex md:hidden items-center gap-1 shrink-0">
       <!-- Mobile Command Palette Trigger Button -->
       <button
         id="mobile-search-btn"
@@ -168,6 +177,9 @@ const navItems = [
 
       <!-- Language Selector -->
       <LanguageToggle id="mobile-lang-toggle-btn" />
+
+      <!-- Festive Christmas Mode Switcher -->
+      <FestiveToggle id="mobile-festive-toggle-btn" class="h-8 w-8" />
 
       <!-- Theme Switcher -->
       <ThemeToggle id="mobile-theme-toggle-btn" />
@@ -298,6 +310,13 @@ const navItems = [
         <span>GitHub</span>
       </a>
     </div>
+  </div>
+
+  <!-- Geek Winter Night Hanging String Lights -->
+  <div class="festive-garland" aria-hidden="true">
+    {Array.from({ length: 24 }).map(() => (
+      <span class="festive-bulb"></span>
+    ))}
   </div>
 </header>
 
