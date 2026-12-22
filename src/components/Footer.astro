@@ -40,6 +40,16 @@ const { containerClass = 'max-w-6xl' } = Astro.props;
         <span>·</span>
         <a href="/rss.xml" data-astro-reload data-astro-prefetch="false" class="hover:text-[var(--accent)]">RSS</a>
         <span>·</span>
+        <button
+          type="button"
+          data-swarm-rebuild
+          class="hover:text-[var(--accent)] transition-colors cursor-pointer"
+          title="Alt+Shift+S"
+          data-i18n="footer.swarmRebuild"
+        >
+          Swarm 重建
+        </button>
+        <span>·</span>
         <span data-i18n="footer.poweredBy">Astro 驱动</span>
       </div>
     </div>

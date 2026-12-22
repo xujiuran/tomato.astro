@@ -8,6 +8,7 @@ import TomatoXWordmark from '../components/TomatoXWordmark.astro';
 import MoyuWeeklySection from '../components/MoyuWeeklySection.astro';
 import HomeDailyNewsSection from '../components/HomeDailyNewsSection.astro';
 import { fetch60sHubData, fetchHotNews } from '../lib/newsService';
+import { computeMoyuSnapshot } from '../lib/moyuEngine';
 import { getAllPosts } from '../lib/posts';
 import { recommendedProjects } from '../data/projects';
 
@@ -41,8 +42,9 @@ const getPct = (val: any, fallback: number): number => {
   return fallback;
 };
 
-const weekPercentage = getPct(hubData?.moyu?.progress?.week, 43);
-const daysToWeekend = hubData?.moyu?.countdown?.weekend ?? 2;
+const moyuSnap = computeMoyuSnapshot();
+const weekPercentage = Math.round(moyuSnap.weekProgress);
+const daysToWeekend = moyuSnap.daysToWeekend;
 const leadPost = recentPosts[0];
 const leadTool = featuredProjects[0];
 ---
@@ -98,6 +100,14 @@ const leadTool = featuredProjects[0];
         >
           XMAS
         </span>
+        <button
+          type="button"
+          data-swarm-rebuild
+          class="inline-flex items-center gap-1 border border-[var(--algo-green)]/50 bg-[var(--algo-green)]/10 px-2 py-0.5 text-[var(--algo-green)] font-semibold hover:bg-[var(--algo-green)] hover:text-[var(--algo-on-green)] transition-colors cursor-pointer"
+          title="Swarm 协作光标重建本页 (Alt+Shift+S)"
+        >
+          <span>SWARM</span>
+        </button>
       </div>
     </div>
 

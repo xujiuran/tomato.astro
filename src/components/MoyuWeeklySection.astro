@@ -1,336 +1,894 @@
 ---
 // MoyuWeeklySection.astro
-// Showcase component for the bottom of Homepage:
-// 7-day work week strip, slacking philosophy quote, time progress bars, and holiday countdowns.
+// Signature TomatoX Algorave Moyu Console:
+// 1. Live Digital Off-Work HUD + 24-Segment Pixel LED Sequencer + Break/Water Check-in
+// 2. Cyber Dev Almanac (Daily 宜/忌 + Lucky Key/Drink + Code Fortune Draw)
+// 3. Interactive 7-Day Week Sequencer + Rotating Philosophy Quote
+// 4. 52-Week Year Pixel Matrix + Next-Holiday Hero Radar
 import type { MoyuData } from '../lib/newsService';
+import { computeMoyuSnapshot, MOYU_QUOTES, WEEKDAY_TIPS } from '../lib/moyuEngine';
 
 interface Props {
   moyu?: MoyuData | null;
 }
 
-const { moyu } = Astro.props;
+const snap = computeMoyuSnapshot();
+const initialQuote = MOYU_QUOTES[snap.dayOffset % MOYU_QUOTES.length];
 
-// Safe percentage computation
-const getPercentage = (val: any, fallback: number): number => {
-  if (typeof val === 'number') return val;
-  if (typeof val === 'string') return parseInt(val, 10) || fallback;
-  if (val && typeof val.percentage === 'number') return val.percentage;
-  return fallback;
-};
-
-const weekPercentage = getPercentage(moyu?.progress?.week, 43);
-const monthPercentage = getPercentage(moyu?.progress?.month, 45);
-const yearPercentage = getPercentage(moyu?.progress?.year, 79);
-
-const daysToWeekend = moyu?.countdown?.weekend ?? 2;
-const daysToNewYear = moyu?.countdown?.newYear ?? 78;
-const daysToSpringFestival = moyu?.countdown?.springFestival ?? 112;
-const daysToLaborDay = moyu?.countdown?.laborDay ?? 198;
-const daysToNationalDay = moyu?.countdown?.nationalDay ?? 351;
-
-const defaultQuote = '你在认真工作的时候，有人在摸鱼。你在加班的时候，有人在钓鱼。人生苦短，及时摸鱼。劳逸结合，才能行稳致远。';
-const moyuQuote = moyu?.moyuQuote || defaultQuote;
-
-// Compute 7 days of the current week (Monday to Sunday)
-const baseDate = new Date();
-const currentDay = baseDate.getDay(); // 0: Sunday, 1: Monday, ..., 6: Saturday
-const dayOffset = currentDay === 0 ? 6 : currentDay - 1; // 0 for Monday, 6 for Sunday
-
+const baseDate = snap.now;
+const dayOffset = snap.dayOffset;
 const monday = new Date(baseDate);
 monday.setDate(baseDate.getDate() - dayOffset);
 
 const weekdayNames = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
 const weekdayTags = ['醒神开工', '火力全开', '胜利过半', '摸鱼充电', '坐等下班', '快乐双休', '养精蓄锐'];
 const weekdayNameKeys = ['moyu.mon', 'moyu.tue', 'moyu.wed', 'moyu.thu', 'moyu.fri', 'moyu.sat', 'moyu.sun'];
-const weekdayTagKeys = ['moyu.tagMon', 'moyu.tagTue', 'moyu.tagWed', 'moyu.tagThu', 'moyu.tagFri', 'moyu.tagSat', 'moyu.tagSun'];
 
 const weekDays = weekdayNames.map((name, i) => {
   const d = new Date(monday);
   d.setDate(monday.getDate() + i);
-  const isPast = i < dayOffset;
-  const isToday = i === dayOffset;
-  const isWeekend = i >= 5;
-  const month = d.getMonth() + 1;
-  const date = d.getDate();
-
   return {
     index: i,
     name,
     nameKey: weekdayNameKeys[i],
-    dateStr: `${month}.${date}`,
-    isPast,
-    isToday,
-    isWeekend,
+    dateStr: `${d.getMonth() + 1}.${d.getDate()}`,
+    isPast: i < dayOffset,
+    isToday: i === dayOffset,
+    isWeekend: i >= 5,
     tag: weekdayTags[i],
-    tagKey: weekdayTagKeys[i],
   };
 });
+
+const ledSegments = Array.from({ length: 24 }, (_, i) => i);
+const yearWeeks = Array.from({ length: 52 }, (_, i) => i + 1);
+const leadHoliday = snap.holidays[0];
+const otherHolidays = snap.holidays.slice(1, 3);
 ---
 
 <section id="moyu-weekly-section" class="cv-auto space-y-4">
-  <!-- Header with title & badges -->
-  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-[var(--border-primary)] pb-3">
-    <div class="flex items-center gap-2.5">
-      <svg class="h-5 w-5 text-[var(--algo-green,var(--accent))] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">
+  <!-- Header -->
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 border-b border-[var(--border-primary)] pb-3">
+    <div class="flex items-center gap-2.5 flex-wrap">
+      <svg class="h-5 w-5 text-[var(--algo-green)] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">
         <rect x="3" y="4" width="18" height="17"></rect>
         <path d="M8 2v4M16 2v4M3 10h18"></path>
       </svg>
       <h2 class="text-lg sm:text-xl font-bold text-[var(--text-primary)] tracking-tight" data-i18n="home.moyuTitle">
-        摸鱼周历 · 劳逸结合
+        摸鱼控制台 · 劳逸节律
       </h2>
-      <span class="text-xs text-[var(--text-tertiary)] hidden md:inline" data-i18n="home.moyuSub">
-        掌控工作节奏 · 享受从容生活
+      <span id="moyu-solar-term-badge" class="mono text-[11px] border border-[var(--border-primary)] bg-[var(--bg-secondary)] px-2 py-0.5 text-[var(--text-secondary)]">
+        {snap.solarTerm}
       </span>
     </div>
 
-    <div class="flex items-center gap-3 text-xs mono">
-      <span class="inline-flex items-center gap-1.5 border border-[var(--algo-green,var(--accent))]/40 bg-[var(--algo-green,var(--accent))]/10 px-2.5 py-0.5 text-[var(--algo-green,var(--accent))] font-semibold">
-        <span class="h-1.5 w-1.5 bg-[var(--algo-green,var(--accent))]"></span>
-        <span data-i18n="home.moyuDaysToWeekend" data-i18n-param-count={daysToWeekend}>距周末 {daysToWeekend} 天</span>
-      </span>
-      <a
-        href="/news"
-        class="text-[var(--accent)] hover:underline flex items-center gap-1 text-xs"
+    <div class="flex items-center flex-wrap gap-2 text-xs mono">
+      <button
+        id="moyu-prefs-toggle"
+        type="button"
+        class="inline-flex items-center gap-1 border border-[var(--border-primary)] bg-[var(--bg-secondary)] px-2.5 py-0.5 text-[11px] text-[var(--text-secondary)] hover:border-[var(--algo-green)] hover:text-[var(--algo-green)] transition-colors cursor-pointer"
+        title="自定义上下班时间与发薪日"
       >
+        <span>作息/发薪设置</span>
+      </button>
+      <a href="/news" class="text-[var(--accent)] hover:underline flex items-center gap-1 text-xs">
         <span data-i18n="home.moyuNewsLink">每日早报与热榜</span>
         <span>→</span>
       </a>
     </div>
   </div>
 
-  <!-- Main Container Panel -->
-  <div class="border border-[var(--border-primary)] bg-[var(--card-bg)] p-4 sm:p-6 space-y-6 transition-all">
-    
-    <!-- 7-Day Week Sequencer Strip (Monday to Sunday) -->
-    <div>
-      <div class="flex items-center justify-between mb-3 text-xs text-[var(--text-secondary)]">
-        <div class="flex items-center gap-2">
-          <span class="font-bold text-[var(--text-primary)] mono" data-i18n="home.moyuScheduleTitle">本周工时日程</span>
-          <span class="text-[11px] text-[var(--text-tertiary)]" data-i18n="home.moyuScheduleSub">周一至周日全景视图</span>
+  <!-- Main Algorave Console Shell -->
+  <div class="border border-[var(--border-primary)] bg-[var(--card-bg)] p-4 sm:p-5 space-y-5">
+
+    <!-- Collapsible Schedule & Payday Settings -->
+    <div id="moyu-prefs-panel" class="hidden border border-[var(--algo-green)]/45 bg-[var(--bg-secondary)] p-3 text-xs mono">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-3">
+          <label class="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
+            <span>上班</span>
+            <select id="moyu-pref-start" class="border border-[var(--border-primary)] bg-[var(--card-bg)] px-1.5 py-0.5 text-[var(--text-primary)] cursor-pointer">
+              <option value="08:30">08:30</option>
+              <option value="09:00">09:00</option>
+              <option value="09:30" selected>09:30</option>
+              <option value="10:00">10:00</option>
+              <option value="10:30">10:30</option>
+            </select>
+          </label>
+          <label class="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
+            <span>下班</span>
+            <select id="moyu-pref-end" class="border border-[var(--border-primary)] bg-[var(--card-bg)] px-1.5 py-0.5 text-[var(--text-primary)] cursor-pointer">
+              <option value="17:30">17:30</option>
+              <option value="18:00">18:00</option>
+              <option value="18:30" selected>18:30</option>
+              <option value="19:00">19:00</option>
+              <option value="19:30">19:30</option>
+              <option value="20:00">20:00</option>
+            </select>
+          </label>
+          <label class="inline-flex items-center gap-1.5 text-[var(--text-secondary)]">
+            <span>发薪日</span>
+            <select id="moyu-pref-payday" class="border border-[var(--border-primary)] bg-[var(--card-bg)] px-1.5 py-0.5 text-[var(--text-primary)] cursor-pointer">
+              <option value="5">每月 5 日</option>
+              <option value="10" selected>每月 10 日</option>
+              <option value="15">每月 15 日</option>
+              <option value="20">每月 20 日</option>
+              <option value="25">每月 25 日</option>
+              <option value="31">每月底</option>
+            </select>
+          </label>
         </div>
-        <div class="flex items-center gap-3 text-[11px] text-[var(--text-tertiary)] mono">
-          <span class="flex items-center gap-1.5">
-            <span class="h-2 w-2 bg-[var(--algo-green,#10b981)]"></span> <span data-i18n="home.moyuToday">今日</span>
-          </span>
-          <span class="flex items-center gap-1.5">
-            <span class="h-2 w-2 bg-[var(--algo-magenta,#f43f5e)]"></span> <span data-i18n="home.moyuWeekendTag">双休</span>
-          </span>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-7 gap-1.5 sm:gap-2.5">
-        {weekDays.map((d) => (
-          <div
-            class:list={[
-              'moyu-week-day group relative p-2 sm:p-3 text-center transition-all border flex flex-col items-center justify-between min-h-[92px] sm:min-h-[105px]',
-              d.isToday
-                ? 'bg-[var(--algo-green,#10b981)]/12 border-[var(--algo-green,#10b981)] ring-1 ring-[var(--algo-green,#10b981)]/40'
-                : d.isWeekend
-                ? 'bg-[var(--algo-magenta,#f43f5e)]/8 border-[var(--algo-magenta,#f43f5e)]/35 hover:border-[var(--algo-magenta,#f43f5e)]'
-                : d.isPast
-                ? 'bg-[var(--bg-secondary)]/55 border-[var(--border-secondary)]'
-                : 'bg-[var(--bg-secondary)] border-[var(--border-primary)] hover:border-[var(--accent)]/60',
-            ]}
-            data-day-index={d.index}
-          >
-            <!-- Today badge banner -->
-            {d.isToday && (
-              <span class="absolute -top-2.5 left-1/2 -translate-x-1/2 bg-[var(--algo-green,#10b981)] text-[var(--algo-on-green,#ffffff)] text-[9px] font-bold px-2 py-0.2 mono uppercase tracking-wider">
-                NOW
-              </span>
-            )}
-
-            <!-- Weekday Title -->
-            <div class:list={[
-              'text-xs sm:text-sm font-bold',
-              d.isToday ? 'text-[var(--algo-green,#10b981)] font-extrabold' : d.isWeekend ? 'text-[var(--algo-magenta,#f43f5e)]' : 'text-[var(--text-primary)]'
-            ]} data-i18n={d.nameKey}>
-              {d.name}
-            </div>
-
-            <!-- Date Display -->
-            <div class="moyu-day-date mono text-[11px] sm:text-xs text-[var(--text-tertiary)] my-1">
-              {d.dateStr}
-            </div>
-
-            <!-- Fun Status Tag -->
-            <div class:list={[
-              'text-[10px] sm:text-[11px] px-1 sm:px-1.5 py-0.5 font-semibold leading-tight truncate w-full mono',
-              d.isToday
-                ? 'bg-[var(--algo-green,#10b981)] text-[var(--algo-on-green,#ffffff)]'
-                : d.isWeekend
-                ? 'bg-[var(--algo-magenta,#f43f5e)]/18 text-[var(--algo-magenta,#f43f5e)]'
-                : d.isPast
-                ? 'bg-[var(--bg-primary)] text-[var(--text-tertiary)]'
-                : 'bg-[var(--card-bg)] text-[var(--text-secondary)] border border-[var(--border-secondary)]'
-            ]} data-i18n={d.isPast && !d.isToday ? 'moyu.tagPast' : d.tagKey}>
-              {d.isPast && !d.isToday ? '✓ 已过' : d.tag}
-            </div>
-          </div>
-        ))}
+        <span class="text-[11px] text-[var(--text-tertiary)]">本地实时推演 · 自动持久记忆</span>
       </div>
     </div>
 
-    <!-- Slacking Philosophy Quote -->
-    {moyuQuote && (
-      <div class="border border-[var(--algo-green,var(--border-primary))]/35 bg-[var(--bg-secondary)] p-3.5 sm:p-4 text-xs sm:text-sm text-[var(--text-primary)] leading-relaxed">
-        <div class="flex items-start gap-2.5">
-          <span class="mono text-[var(--algo-green,var(--accent))] font-bold shrink-0">&gt;_</span>
+    <!-- ROW 1: Live Off-Work Digital Stage (7 cols) + Cyber Dev Almanac (5 cols) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+      <!-- Left: Live Off-Work HUD & 24-Step LED Sequencer -->
+      <div class="lg:col-span-7 border border-[var(--border-primary)] bg-[var(--bg-secondary)] p-4 flex flex-col justify-between gap-4">
+        <div class="flex flex-wrap items-start justify-between gap-2">
           <div>
-            <span class="mono font-bold text-[var(--algo-green,var(--accent))] mr-1.5" data-i18n="home.moyuPhilosophy">「摸鱼哲学」</span>
-            <span class="text-[var(--text-secondary)] font-medium">{moyuQuote}</span>
+            <div class="flex items-center gap-2 text-[11px] mono text-[var(--text-tertiary)]">
+              <span class="h-2 w-2 bg-[var(--algo-green)]"></span>
+              <span id="moyu-live-status-label" class="font-bold text-[var(--algo-green)] uppercase tracking-wider">
+                {snap.workStatus.label}
+              </span>
+            </div>
+            <div id="moyu-live-countdown" class="mono text-3xl sm:text-4xl font-extrabold tracking-tight text-[var(--text-primary)] mt-1 tabular-nums">
+              {snap.workStatus.countdownText}
+            </div>
+          </div>
+
+          <div class="text-right mono">
+            <div class="text-[10px] text-[var(--text-tertiary)] uppercase">DAY CHARGE</div>
+            <div id="moyu-day-pct" class="text-xl font-extrabold text-[var(--algo-green)] tabular-nums">
+              {snap.workStatus.dayProgress.toFixed(1)}%
+            </div>
           </div>
         </div>
-      </div>
-    )}
 
-    <!-- Lower Section: Time Progress Bars & Holiday Countdowns -->
-    <div class="grid grid-cols-1 md:grid-cols-12 gap-5 pt-2 border-t border-[var(--border-secondary)]">
-      
-      <!-- Left: Time Progress (7 cols on md) -->
-      <div class="md:col-span-7 space-y-3.5">
-        <div class="flex items-center justify-between text-xs">
-          <div class="flex items-center gap-1.5 font-bold text-[var(--text-primary)] mono">
-            <svg class="h-3.5 w-3.5 text-[var(--algo-green,var(--accent))]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">
-              <circle cx="12" cy="12" r="9"></circle>
-              <path d="M12 7v5l3 2"></path>
-            </svg>
-            <span data-i18n="home.moyuTimeProgress">时光流逝进度</span>
+        <!-- 24-Segment Pixel LED Sequencer Bar -->
+        <div class="space-y-1.5">
+          <div id="moyu-led-matrix" class="grid grid-cols-12 sm:grid-cols-24 gap-1" aria-label="今日工时 24 格 LED 进度矩阵">
+            {ledSegments.map((idx) => (
+              <span
+                class="moyu-led-cell block h-3.5 sm:h-4 border border-[var(--border-primary)] bg-[var(--bg-primary)] transition-colors duration-300"
+                data-led-idx={idx}
+              ></span>
+            ))}
           </div>
-          <span class="mono text-[11px] text-[var(--text-tertiary)]" data-i18n="home.moyuBalance">流年不负 · 劳逸平衡</span>
+          <div class="flex items-center justify-between text-[11px] mono text-[var(--text-tertiary)]">
+            <span id="moyu-work-hint" class="truncate">{snap.workStatus.hint}</span>
+            <span id="moyu-schedule-echo" class="shrink-0 ml-2">09:30–18:30</span>
+          </div>
         </div>
 
-        <div class="space-y-3">
-          <!-- Week Progress -->
-          <div>
-            <div class="flex justify-between text-xs text-[var(--text-secondary)] mb-1">
-              <span class="flex items-center gap-1.5">
-                <span class="h-1.5 w-1.5 bg-[var(--algo-green,#10b981)]"></span>
-                <span data-i18n="moyu.weekWorkProgress">本周工作进度</span>
-              </span>
-              <span class="mono font-bold text-[var(--algo-green,var(--text-primary))]">{weekPercentage}%</span>
-            </div>
-            <div class="h-2.5 w-full bg-[var(--bg-secondary)] border border-[var(--border-secondary)] overflow-hidden">
-              <div
-                class="h-full bg-[var(--algo-green,#10b981)] transition-all duration-700"
-                style={`width: ${weekPercentage}%`}
-              ></div>
-            </div>
+        <!-- Interactive Break & Hydration Check-in -->
+        <div class="pt-3 border-t border-[var(--border-secondary)] flex flex-wrap items-center justify-between gap-2 text-xs mono">
+          <div class="flex items-center gap-2">
+            <button
+              id="moyu-checkin-fish"
+              type="button"
+              class="relative inline-flex items-center gap-1.5 border border-[var(--algo-green)]/60 bg-[var(--algo-green)]/12 px-2.5 py-1 text-[var(--algo-green)] font-bold hover:bg-[var(--algo-green)] hover:text-[var(--algo-on-green)] active:scale-95 transition-all cursor-pointer"
+            >
+              <span>+1 摸鱼回血</span>
+              <span id="moyu-fish-count" class="border-l border-current/30 pl-1.5 tabular-nums">0</span>
+            </button>
+            <button
+              id="moyu-checkin-water"
+              type="button"
+              class="inline-flex items-center gap-1.5 border border-[var(--algo-amber)]/50 bg-[var(--algo-amber)]/10 px-2.5 py-1 text-[var(--algo-amber)] font-bold hover:bg-[var(--algo-amber)] hover:text-[var(--algo-on-green)] active:scale-95 transition-all cursor-pointer"
+            >
+              <span>+1 喝水</span>
+              <span id="moyu-water-count" class="border-l border-current/30 pl-1.5 tabular-nums">0/8</span>
+            </button>
           </div>
-
-          <!-- Month Progress -->
-          <div>
-            <div class="flex justify-between text-xs text-[var(--text-secondary)] mb-1">
-              <span class="flex items-center gap-1.5">
-                <span class="h-1.5 w-1.5 bg-[var(--algo-magenta,#3b82f6)]"></span>
-                <span data-i18n="moyu.monthNaturalProgress">本月自然日进度</span>
-              </span>
-              <span class="mono font-bold text-[var(--algo-magenta,var(--text-primary))]">{monthPercentage}%</span>
-            </div>
-            <div class="h-2.5 w-full bg-[var(--bg-secondary)] border border-[var(--border-secondary)] overflow-hidden">
-              <div
-                class="h-full bg-[var(--algo-magenta,#3b82f6)] transition-all duration-700"
-                style={`width: ${monthPercentage}%`}
-              ></div>
-            </div>
-          </div>
-
-          <!-- Year Progress -->
-          <div>
-            <div class="flex justify-between text-xs text-[var(--text-secondary)] mb-1">
-              <span class="flex items-center gap-1.5">
-                <span class="h-1.5 w-1.5 bg-[var(--algo-amber,#f97316)]"></span>
-                <span data-i18n="moyu.yearGoneProgress">今年已逝进度</span>
-              </span>
-              <span class="mono font-bold text-[var(--algo-amber,var(--text-primary))]">{yearPercentage}%</span>
-            </div>
-            <div class="h-2.5 w-full bg-[var(--bg-secondary)] border border-[var(--border-secondary)] overflow-hidden">
-              <div
-                class="h-full bg-[var(--algo-amber,#f97316)] transition-all duration-700"
-                style={`width: ${yearPercentage}%`}
-              ></div>
-            </div>
-          </div>
+          <span id="moyu-checkin-toast" class="text-[11px] text-[var(--text-tertiary)]">
+            今日合法摸鱼计数器
+          </span>
         </div>
       </div>
 
-      <!-- Right: Holiday Countdowns (5 cols on md) -->
-      <div class="md:col-span-5 space-y-3">
-        <div class="flex items-center justify-between text-xs">
-          <div class="flex items-center gap-1.5 font-bold text-[var(--text-primary)] mono">
-            <svg class="h-3.5 w-3.5 text-[var(--algo-amber,var(--accent))]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">
-              <polygon points="12 2 15 9 22 9 16.5 14 18.5 21 12 17 5.5 21 7.5 14 2 9 9 9"></polygon>
-            </svg>
-            <span data-i18n="home.moyuFestiveGoals">节日倒计时目标</span>
-          </div>
-          <span class="text-[11px] text-[var(--text-tertiary)]" data-i18n="home.moyuAnticipation">期待与憧憬</span>
+      <!-- Right: Cyber Dev Almanac (程序员赛博黄历 + 抽签) -->
+      <div class="lg:col-span-5 border border-[var(--border-primary)] bg-[var(--bg-secondary)] p-4 flex flex-col justify-between gap-3">
+        <div class="flex items-center justify-between border-b border-[var(--border-secondary)] pb-2 text-xs mono">
+          <span class="font-bold text-[var(--text-primary)]">CYBER ALMANAC · 程序员黄历</span>
+          <span class="text-[11px] text-[var(--text-tertiary)]">{snap.gregorian}</span>
         </div>
+
+        <div class="grid grid-cols-2 gap-2.5 text-xs">
+          <div class="border border-[var(--algo-green)]/35 bg-[var(--card-bg)] p-2.5 space-y-1">
+            <div class="mono text-[10px] font-bold uppercase tracking-wider text-[var(--algo-green)]">宜 · DO</div>
+            <div id="moyu-almanac-good" class="space-y-0.5 font-semibold text-[var(--text-primary)]">
+              {snap.almanac.good.map((g) => <div>{g}</div>)}
+            </div>
+          </div>
+          <div class="border border-[var(--algo-crimson)]/35 bg-[var(--card-bg)] p-2.5 space-y-1">
+            <div class="mono text-[10px] font-bold uppercase tracking-wider text-[var(--algo-crimson)]">忌 · AVOID</div>
+            <div id="moyu-almanac-avoid" class="space-y-0.5 font-semibold text-[var(--text-primary)]">
+              {snap.almanac.avoid.map((a) => <div>{a}</div>)}
+            </div>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between text-[11px] mono text-[var(--text-secondary)]">
+          <span>幸运键：<strong id="moyu-lucky-key" class="text-[var(--algo-amber)]">{snap.almanac.luckyKey}</strong></span>
+          <span>推荐饮品：<strong id="moyu-lucky-drink" class="text-[var(--algo-magenta)]">{snap.almanac.luckyDrink}</strong></span>
+        </div>
+
+        <!-- Fortune Draw Interactive Bar -->
+        <div class="pt-2 border-t border-[var(--border-secondary)] flex items-center justify-between gap-2">
+          <div id="moyu-fortune-result" class="text-xs text-[var(--text-secondary)] truncate">
+            点击右侧抽取今日代码运势签
+          </div>
+          <button
+            id="moyu-draw-fortune"
+            type="button"
+            class="mono shrink-0 border border-[var(--algo-magenta)]/60 bg-[var(--algo-magenta)]/12 px-2.5 py-1 text-[11px] font-bold text-[var(--algo-magenta)] hover:bg-[var(--algo-magenta)] hover:text-[var(--algo-on-magenta)] active:scale-95 transition-all cursor-pointer"
+          >
+            抽代码签
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ROW 2: Interactive 7-Day Week Sequencer + Quote Bar -->
+    <div class="space-y-2.5">
+      <div class="grid grid-cols-7 gap-1.5 sm:gap-2">
+        {weekDays.map((d) => (
+          <button
+            type="button"
+            class:list={[
+              'moyu-week-day group relative p-2 sm:p-2.5 text-center transition-all border flex flex-col items-center justify-between min-h-[82px] sm:min-h-[90px] cursor-pointer focus:outline-hidden',
+              d.isToday
+                ? 'bg-[var(--algo-green)]/12 border-[var(--algo-green)] ring-1 ring-[var(--algo-green)]/40'
+                : d.isWeekend
+                ? 'bg-[var(--algo-magenta)]/8 border-[var(--algo-magenta)]/35 hover:border-[var(--algo-magenta)]'
+                : d.isPast
+                ? 'bg-[var(--bg-secondary)]/55 border-[var(--border-secondary)] hover:border-[var(--border-primary)]'
+                : 'bg-[var(--bg-secondary)] border-[var(--border-primary)] hover:border-[var(--algo-green)]/70',
+            ]}
+            data-day-index={d.index}
+          >
+            <span
+              class:list={[
+                'moyu-now-badge absolute -top-2 left-1/2 -translate-x-1/2 bg-[var(--algo-green)] text-[var(--algo-on-green)] text-[9px] font-bold px-1.5 mono uppercase',
+                d.isToday ? '' : 'hidden',
+              ]}
+            >
+              NOW
+            </span>
+            <div class:list={[
+              'text-xs sm:text-sm font-bold',
+              d.isToday ? 'text-[var(--algo-green)] font-extrabold' : d.isWeekend ? 'text-[var(--algo-magenta)]' : 'text-[var(--text-primary)]'
+            ]} data-i18n={d.nameKey}>
+              {d.name}
+            </div>
+            <div class="moyu-day-date mono text-[11px] text-[var(--text-tertiary)]">{d.dateStr}</div>
+            <div class:list={[
+              'moyu-day-tag text-[10px] px-1 py-0.5 font-semibold truncate w-full mono',
+              d.isToday
+                ? 'bg-[var(--algo-green)] text-[var(--algo-on-green)]'
+                : d.isWeekend
+                ? 'bg-[var(--algo-magenta)]/18 text-[var(--algo-magenta)]'
+                : d.isPast
+                ? 'bg-[var(--bg-primary)] text-[var(--text-tertiary)]'
+                : 'bg-[var(--card-bg)] text-[var(--text-secondary)] border border-[var(--border-secondary)]'
+            ]}>
+              {d.isPast && !d.isToday ? '✓ 已过' : d.tag}
+            </div>
+          </button>
+        ))}
+      </div>
+
+      <!-- Compact Combined Rhythm Tip & Quote Switcher -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border border-[var(--border-secondary)] bg-[var(--bg-secondary)]/75 px-3 py-2 text-xs">
+        <div class="flex items-start gap-2 min-w-0">
+          <span class="mono text-[var(--algo-green)] font-bold shrink-0">&gt;_</span>
+          <span id="moyu-quote-text" class="text-[var(--text-secondary)] leading-relaxed">{initialQuote}</span>
+        </div>
+        <button
+          id="moyu-quote-next"
+          type="button"
+          class="mono shrink-0 self-end sm:self-center border border-[var(--border-primary)] bg-[var(--card-bg)] px-2 py-0.5 text-[11px] text-[var(--text-secondary)] hover:border-[var(--algo-green)] hover:text-[var(--algo-green)] transition-colors cursor-pointer"
+        >
+          换一条 ↻
+        </button>
+      </div>
+    </div>
+
+    <!-- ROW 3: 52-Week Year Pixel Matrix (7 cols) + Next Holiday Hero Radar (5 cols) -->
+    <div class="grid grid-cols-1 md:grid-cols-12 gap-4 pt-2 border-t border-[var(--border-secondary)]">
+
+      <!-- Left: 52-Week Year Matrix + Inline Terminal Gauges -->
+      <div class="md:col-span-7 border border-[var(--border-primary)] bg-[var(--bg-secondary)] p-3.5 space-y-3">
+        <div class="flex items-center justify-between text-xs mono">
+          <span class="font-bold text-[var(--text-primary)]">YEAR MATRIX · 全年 52 周点阵</span>
+          <span class="text-[11px] text-[var(--algo-amber)] font-bold tabular-nums">
+            W<span id="moyu-week-num">{snap.weekOfYear}</span>/52 · <span id="moyu-year-pct">{snap.yearProgress.toFixed(1)}%</span>
+          </span>
+        </div>
+
+        <!-- 52 Pixel Cells (13x4 on mobile, 26x2 on sm+) -->
+        <div id="moyu-year-matrix" class="grid grid-cols-13 sm:grid-cols-26 gap-1" aria-label="全年 52 周进度点阵">
+          {yearWeeks.map((w) => (
+            <span
+              class:list={[
+                'moyu-week-dot block h-3 sm:h-3.5 border transition-transform hover:scale-125',
+                w < snap.weekOfYear
+                  ? 'bg-[var(--algo-amber)]/80 border-[var(--algo-amber)]'
+                  : w === snap.weekOfYear
+                  ? 'bg-[var(--algo-green)] border-[var(--algo-green)]'
+                  : 'bg-[var(--bg-primary)] border-[var(--border-secondary)]',
+              ]}
+              data-week-num={w}
+              title={`第 ${w} 周`}
+            ></span>
+          ))}
+        </div>
+
+        <!-- Compact Terminal Week & Month Gauges -->
+        <div class="grid grid-cols-2 gap-3 pt-1 text-[11px] mono">
+          <div class="flex items-center justify-between border border-[var(--border-secondary)] bg-[var(--card-bg)] px-2.5 py-1.5">
+            <span class="text-[var(--text-tertiary)]">本周工时</span>
+            <span id="moyu-week-pct" class="font-bold text-[var(--algo-green)] tabular-nums">{snap.weekProgress.toFixed(1)}%</span>
+          </div>
+          <div class="flex items-center justify-between border border-[var(--border-secondary)] bg-[var(--card-bg)] px-2.5 py-1.5">
+            <span class="text-[var(--text-tertiary)]">本月自然日</span>
+            <span id="moyu-month-pct" class="font-bold text-[var(--algo-magenta)] tabular-nums">{snap.monthProgress.toFixed(1)}%</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right: Next Holiday Hero Card + Compact Target Radar -->
+      <div class="md:col-span-5 flex flex-col justify-between gap-2">
+        {leadHoliday && (
+          <div class="border border-[var(--algo-magenta)]/55 bg-[var(--algo-magenta)]/10 p-3 flex items-center justify-between">
+            <div>
+              <div class="mono text-[10px] font-bold uppercase tracking-wider text-[var(--algo-magenta)]">
+                NEXT HOLIDAY · 最近长假
+              </div>
+              <div id="moyu-lead-h-name" class="text-sm font-bold text-[var(--text-primary)] mt-0.5">
+                距{leadHoliday.name} <span class="mono text-xs text-[var(--text-tertiary)]">{leadHoliday.dateStr}</span>
+              </div>
+            </div>
+            <div class="text-right mono">
+              <span id="moyu-lead-h-days" class="text-2xl font-extrabold text-[var(--algo-magenta)] tabular-nums">{leadHoliday.days}</span>
+              <span class="text-xs text-[var(--text-tertiary)] ml-0.5">天</span>
+            </div>
+          </div>
+        )}
 
         <div class="grid grid-cols-2 gap-2">
-          <!-- Weekend -->
-          <div class="bg-[var(--bg-secondary)] border border-[var(--border-primary)] p-2.5 text-center transition-colors hover:border-[var(--algo-green,#10b981)]">
-            <p class="text-[11px] text-[var(--text-tertiary)]" data-i18n="moyu.weekend">距周末</p>
-            <p class="text-xl font-extrabold mono text-[var(--algo-green,#10b981)] mt-0.5">
-              {daysToWeekend} <span class="text-xs font-normal text-[var(--text-tertiary)]" data-i18n="moyu.daysUnit">天</span>
+          <div class="bg-[var(--bg-secondary)] border border-[var(--border-primary)] p-2 text-center hover:border-[var(--algo-green)] transition-colors">
+            <p class="text-[10px] text-[var(--text-tertiary)] mono">距周末</p>
+            <p class="text-base font-extrabold mono text-[var(--algo-green)] tabular-nums">
+              <span id="moyu-cd-weekend">{snap.daysToWeekend}</span> <span class="text-[10px] font-normal text-[var(--text-tertiary)]">天</span>
             </p>
           </div>
 
-          <!-- New Year -->
-          <div class="bg-[var(--bg-secondary)] border border-[var(--border-primary)] p-2.5 text-center transition-colors hover:border-[var(--algo-amber,#3b82f6)]">
-            <p class="text-[11px] text-[var(--text-tertiary)]" data-i18n="moyu.newYear">距元旦</p>
-            <p class="text-xl font-extrabold mono text-[var(--algo-amber,#3b82f6)] mt-0.5">
-              {daysToNewYear} <span class="text-xs font-normal text-[var(--text-tertiary)]" data-i18n="moyu.daysUnit">天</span>
+          <div class="bg-[var(--bg-secondary)] border border-[var(--border-primary)] p-2 text-center hover:border-[var(--algo-amber)] transition-colors">
+            <p class="text-[10px] text-[var(--text-tertiary)] mono">距发薪日</p>
+            <p class="text-base font-extrabold mono text-[var(--algo-amber)] tabular-nums">
+              <span id="moyu-cd-payday">{snap.daysToPayday === 0 ? '今日' : snap.daysToPayday}</span>
+              <span id="moyu-cd-payday-unit" class="text-[10px] font-normal text-[var(--text-tertiary)]">{snap.daysToPayday === 0 ? '发薪' : '天'}</span>
             </p>
           </div>
 
-          <!-- Spring Festival -->
-          <div class="bg-[var(--bg-secondary)] border border-[var(--border-primary)] p-2.5 text-center transition-colors hover:border-[var(--algo-magenta,#f43f5e)]">
-            <p class="text-[11px] text-[var(--text-tertiary)]" data-i18n="moyu.springFestival">距春节</p>
-            <p class="text-xl font-extrabold mono text-[var(--algo-magenta,#f43f5e)] mt-0.5">
-              {daysToSpringFestival} <span class="text-xs font-normal text-[var(--text-tertiary)]" data-i18n="moyu.daysUnit">天</span>
-            </p>
+          {otherHolidays.map((h, idx) => (
+            <div class="moyu-sub-holiday bg-[var(--bg-secondary)] border border-[var(--border-primary)] p-2 text-center hover:border-[var(--algo-crimson)] transition-colors" data-sub-h={idx}>
+              <p class="moyu-sh-name text-[10px] text-[var(--text-tertiary)] mono">距{h.name} {h.dateStr}</p>
+              <p class="text-base font-extrabold mono text-[var(--text-primary)] tabular-nums">
+                <span class="moyu-sh-days">{h.days}</span> <span class="text-[10px] font-normal text-[var(--text-tertiary)]">天</span>
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full-Screen Bamboo Fortune Stick Draw Modal (portaled to document.body at runtime) -->
+  <div
+    id="moyu-fortune-modal"
+    class="fixed inset-0 z-[9998] hidden items-center justify-center bg-black/82 backdrop-blur-md p-6"
+    role="dialog"
+    aria-modal="true"
+    aria-label="今日代码竹签"
+  >
+    <!-- Full-screen warm radial spotlight behind the stage -->
+    <div
+      class="pointer-events-none absolute inset-0"
+      style="background: radial-gradient(circle at 50% 48%, rgba(245, 196, 81, 0.16) 0%, rgba(185, 28, 28, 0.08) 32%, transparent 66%);"
+    ></div>
+
+    <div class="relative z-10 flex flex-col items-center gap-6 max-w-md w-full">
+      <!-- Phase 1: Shaking Cyber Bamboo Cylinder -->
+      <div id="fortune-shake-stage" class="hidden flex-col items-center gap-6 py-10">
+        <div class="fortune-cylinder-wrap relative flex flex-col items-center">
+          <!-- Rattling Bamboo Sticks sticking out of top -->
+          <div class="flex items-end gap-2 -mb-3 z-0">
+            <span class="block w-3 h-16 bg-[#d8b778] border border-[#8f6a2e] -rotate-14"></span>
+            <span class="block w-3 h-22 bg-[#e8cb8e] border border-[#9e7736] -rotate-5"></span>
+            <span class="block w-3 h-20 bg-[#f0d8a0] border border-[#9e7736] rotate-2"></span>
+            <span class="block w-3 h-18 bg-[#c9a462] border border-[#7c5a24] rotate-8"></span>
+            <span class="block w-3 h-15 bg-[#dfc082] border border-[#8f6a2e] rotate-15"></span>
+          </div>
+          <!-- Cylinder Body -->
+          <div class="relative z-10 w-32 h-44 border-2 border-[#c89d54] bg-gradient-to-b from-[#452a16] via-[#2b180c] to-[#170c05] flex flex-col items-center justify-center shadow-[0_24px_70px_rgba(0,0,0,0.8)]">
+            <div class="w-full h-2.5 bg-[#c89d54]/85 absolute top-4"></div>
+            <div class="w-full h-2.5 bg-[#c89d54]/85 absolute bottom-4"></div>
+            <span class="serif-title text-2xl font-bold text-[#f3d699] tracking-[0.22em] border border-[#c89d54]/65 px-3 py-1.5" style="writing-mode: vertical-rl;">
+              代码灵签
+            </span>
+          </div>
+        </div>
+        <p class="mono text-xs sm:text-sm tracking-[0.25em] uppercase text-[#f5c451]">SHAKING BAMBOO LOTS...</p>
+      </div>
+
+      <!-- Phase 2: Popped-out Vertical Bamboo Fortune Stick -->
+      <div id="fortune-stick-stage" class="hidden flex-col items-center gap-6 w-full">
+        <div class="fortune-bamboo-stick relative w-[300px] sm:w-[336px] border-2 border-[#c89d54] bg-gradient-to-b from-[#f5e3b8] via-[#ecd39c] to-[#dfc07f] text-[#24160a] shadow-[0_28px_90px_rgba(0,0,0,0.82),0_0_50px_rgba(245,196,81,0.18)] overflow-hidden">
+          <!-- Bamboo grain shimmer sweep -->
+          <div class="fortune-sheen pointer-events-none absolute inset-0"></div>
+
+          <!-- Top Bamboo Notch Header -->
+          <div class="relative flex items-center justify-between border-b border-[#b88d44]/60 bg-[#e2c280]/75 px-4 py-2.5 text-xs mono text-[#5c3d14]">
+            <span id="fortune-stick-no" class="font-bold">第 01 签</span>
+            <span class="opacity-80">TOMATOX · 赛博灵签</span>
           </div>
 
-          <!-- Labor Day -->
-          <div class="bg-[var(--bg-secondary)] border border-[var(--border-primary)] p-2.5 text-center transition-colors hover:border-[var(--algo-crimson,#6366f1)]">
-            <p class="text-[11px] text-[var(--text-tertiary)]" data-i18n="moyu.laborDay">距劳动节</p>
-            <p class="text-xl font-extrabold mono text-[var(--algo-crimson,#6366f1)] mt-0.5">
-              {daysToLaborDay} <span class="text-xs font-normal text-[var(--text-tertiary)]" data-i18n="moyu.daysUnit">天</span>
-            </p>
+          <!-- Vertical Calligraphy Body -->
+          <div class="relative px-6 py-8 flex items-center justify-center gap-6 min-h-[310px]">
+            <!-- Red Chinese Chop Seal -->
+            <div class="flex flex-col items-center gap-3.5">
+              <div
+                id="fortune-stick-rank"
+                class="serif-title border-2 border-[#b91c1c] bg-[#b91c1c]/12 px-2 py-2.5 text-base font-extrabold text-[#b91c1c] tracking-widest"
+                style="writing-mode: vertical-rl;"
+              >
+                上上签
+              </div>
+              <span class="h-10 w-[1px] bg-[#b88d44]/60"></span>
+              <span class="mono text-[11px] text-[#7a5420]" style="writing-mode: vertical-rl;">2026</span>
+            </div>
+
+            <!-- Main Vertical Fortune Title -->
+            <div
+              id="fortune-stick-title"
+              class="serif-title text-[30px] sm:text-[32px] font-black tracking-[0.2em] text-[#1c1006] leading-none py-1"
+              style="writing-mode: vertical-rl;"
+            >
+              一次编译零报错
+            </div>
+
+            <!-- Vertical 2-Line Poem -->
+            <div
+              id="fortune-stick-poem"
+              class="serif-title text-sm font-semibold text-[#5a3b12] tracking-[0.18em] leading-relaxed border-l border-[#b88d44]/55 pl-3.5"
+              style="writing-mode: vertical-rl;"
+            >
+              千行代码无尘埃，准点收工晚风来。
+            </div>
           </div>
+
+          <!-- Bottom Commentary -->
+          <div class="relative border-t border-[#b88d44]/60 bg-[#e7ca8d]/65 px-5 py-3.5 text-xs sm:text-sm text-[#3b250b] leading-relaxed">
+            <span class="mono font-bold text-[#991b1b] mr-1.5">[解签]</span>
+            <span id="fortune-stick-detail">今日写下的逻辑顺滑如丝，测试全绿，适合准点下班。</span>
+          </div>
+        </div>
+
+        <!-- Modal Action Buttons -->
+        <div class="flex items-center gap-3 mono text-xs">
+          <button
+            id="fortune-redraw-btn"
+            type="button"
+            class="border border-[#f5c451] bg-[#f5c451]/18 px-4 py-2 font-bold text-[#f5c451] hover:bg-[#f5c451] hover:text-[#040907] transition-colors cursor-pointer"
+          >
+            再抽一签 ↻
+          </button>
+          <button
+            id="fortune-close-btn"
+            type="button"
+            class="border border-white/30 bg-black/65 px-4 py-2 font-semibold text-white/90 hover:border-white transition-colors cursor-pointer"
+          >
+            收下此签 (ESC)
+          </button>
         </div>
       </div>
     </div>
   </div>
 </section>
 
+<style>
+  @keyframes fortune-shake {
+    0%, 100% { transform: rotate(0deg) translateY(0); }
+    15% { transform: rotate(-10deg) translateY(-4px); }
+    30% { transform: rotate(10deg) translateY(2px); }
+    45% { transform: rotate(-9deg) translateY(-5px); }
+    60% { transform: rotate(8deg) translateY(1px); }
+    75% { transform: rotate(-6deg) translateY(-3px); }
+    90% { transform: rotate(4deg) translateY(0); }
+  }
+  @keyframes fortune-pop {
+    0% {
+      opacity: 0;
+      transform: translateY(72px) scale(0.84) rotate(-4deg);
+    }
+    65% {
+      opacity: 1;
+      transform: translateY(-6px) scale(1.02) rotate(0.6deg);
+    }
+    100% {
+      opacity: 1;
+      transform: translateY(0) scale(1) rotate(0deg);
+    }
+  }
+  @keyframes fortune-sheen-sweep {
+    0% { transform: translateX(-140%) skewX(-20deg); }
+    100% { transform: translateX(240%) skewX(-20deg); }
+  }
+  .fortune-cylinder-wrap {
+    animation: fortune-shake 0.56s ease-in-out infinite;
+  }
+  .fortune-bamboo-stick {
+    animation: fortune-pop 0.48s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% calc(100% - 10px), calc(100% - 10px) 100%, 10px 100%, 0 calc(100% - 10px), 0 10px);
+  }
+  .fortune-sheen {
+    background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.45) 50%, transparent 100%);
+    width: 45%;
+    animation: fortune-sheen-sweep 0.9s 0.15s ease-out forwards;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .fortune-cylinder-wrap,
+    .fortune-bamboo-stick,
+    .fortune-sheen {
+      animation: none;
+    }
+  }
+</style>
+
 <script>
-  function setupWeeklyCalendarSync() {
+  import {
+    computeMoyuSnapshot,
+    loadMoyuPrefs,
+    saveMoyuPrefs,
+    MOYU_QUOTES,
+    WEEKDAY_TIPS,
+    CODE_FORTUNES,
+  } from '../lib/moyuEngine';
+
+  let moyuTickTimer: ReturnType<typeof setInterval> | null = null;
+
+  function todayKey(): string {
+    const n = new Date();
+    return `${n.getFullYear()}-${n.getMonth() + 1}-${n.getDate()}`;
+  }
+
+  function loadDailyCounters(): { fish: number; water: number } {
+    try {
+      const raw = localStorage.getItem(`tomatox_moyu_daily_${todayKey()}`);
+      if (!raw) return { fish: 0, water: 0 };
+      const parsed = JSON.parse(raw);
+      return { fish: Number(parsed.fish) || 0, water: Number(parsed.water) || 0 };
+    } catch {
+      return { fish: 0, water: 0 };
+    }
+  }
+
+  function saveDailyCounters(c: { fish: number; water: number }) {
+    try {
+      localStorage.setItem(`tomatox_moyu_daily_${todayKey()}`, JSON.stringify(c));
+    } catch {}
+  }
+
+  function initMoyuWeeklyDashboard() {
     const section = document.getElementById('moyu-weekly-section');
     if (!section) return;
 
-    const now = new Date();
-    const currentDay = now.getDay(); // 0 is Sunday, 1..6 is Mon..Sat
-    const dayOffset = currentDay === 0 ? 6 : currentDay - 1; // 0 for Monday, 6 for Sunday
+    if (moyuTickTimer) {
+      clearInterval(moyuTickTimer);
+      moyuTickTimer = null;
+    }
 
-    const monday = new Date(now);
-    monday.setDate(now.getDate() - dayOffset);
+    let prefs = loadMoyuPrefs();
+    let counters = loadDailyCounters();
+    let quoteIdx = new Date().getDate() % MOYU_QUOTES.length;
 
-    const dayCards = section.querySelectorAll<HTMLElement>('.moyu-week-day');
-    dayCards.forEach((card, index) => {
-      const targetDate = new Date(monday);
-      targetDate.setDate(monday.getDate() + index);
+    const prefsToggle = document.getElementById('moyu-prefs-toggle');
+    const prefsPanel = document.getElementById('moyu-prefs-panel');
+    const startSel = document.getElementById('moyu-pref-start') as HTMLSelectElement | null;
+    const endSel = document.getElementById('moyu-pref-end') as HTMLSelectElement | null;
+    const paySel = document.getElementById('moyu-pref-payday') as HTMLSelectElement | null;
+    const quoteText = document.getElementById('moyu-quote-text');
+    const quoteNext = document.getElementById('moyu-quote-next');
+    const fishBtn = document.getElementById('moyu-checkin-fish');
+    const waterBtn = document.getElementById('moyu-checkin-water');
+    const fishCountEl = document.getElementById('moyu-fish-count');
+    const waterCountEl = document.getElementById('moyu-water-count');
+    const checkinToast = document.getElementById('moyu-checkin-toast');
+    const drawBtn = document.getElementById('moyu-draw-fortune');
+    const fortuneEl = document.getElementById('moyu-fortune-result');
 
-      const m = targetDate.getMonth() + 1;
-      const d = targetDate.getDate();
+    if (startSel) startSel.value = prefs.workStart;
+    if (endSel) endSel.value = prefs.workEnd;
+    if (paySel) paySel.value = String(prefs.payDay);
+    if (fishCountEl) fishCountEl.textContent = String(counters.fish);
+    if (waterCountEl) waterCountEl.textContent = `${counters.water}/8`;
 
-      const dateEl = card.querySelector('.moyu-day-date');
-      if (dateEl) {
-        dateEl.textContent = `${m}.${d}`;
+    function renderSnapshot() {
+      const snap = computeMoyuSnapshot(new Date(), prefs);
+
+      const solarEl = document.getElementById('moyu-solar-term-badge');
+      if (solarEl) solarEl.textContent = snap.solarTerm;
+
+      const labelEl = document.getElementById('moyu-live-status-label');
+      const cdEl = document.getElementById('moyu-live-countdown');
+      const hintEl = document.getElementById('moyu-work-hint');
+      const schedEl = document.getElementById('moyu-schedule-echo');
+      const dayPctEl = document.getElementById('moyu-day-pct');
+      if (labelEl) labelEl.textContent = snap.workStatus.label;
+      if (cdEl) cdEl.textContent = snap.workStatus.countdownText;
+      if (hintEl) hintEl.textContent = snap.workStatus.hint;
+      if (schedEl) schedEl.textContent = `${prefs.workStart}–${prefs.workEnd}`;
+      if (dayPctEl) dayPctEl.textContent = `${snap.workStatus.dayProgress.toFixed(1)}%`;
+
+      // Update 24-segment LED sequencer
+      const litCount = Math.floor((snap.workStatus.dayProgress / 100) * 24);
+      section!.querySelectorAll<HTMLElement>('.moyu-led-cell').forEach((cell, i) => {
+        if (i < litCount) {
+          cell.style.backgroundColor = 'var(--algo-green)';
+          cell.style.borderColor = 'var(--algo-green)';
+          cell.style.opacity = '1';
+        } else if (i === litCount && snap.workStatus.state === 'working') {
+          cell.style.backgroundColor = 'var(--algo-amber)';
+          cell.style.borderColor = 'var(--algo-amber)';
+          cell.style.opacity = '0.95';
+        } else {
+          cell.style.backgroundColor = 'var(--bg-primary)';
+          cell.style.borderColor = 'var(--border-primary)';
+          cell.style.opacity = '0.65';
+        }
+      });
+
+      const weekPctEl = document.getElementById('moyu-week-pct');
+      const monthPctEl = document.getElementById('moyu-month-pct');
+      const yearPctEl = document.getElementById('moyu-year-pct');
+      const weekNumEl = document.getElementById('moyu-week-num');
+      if (weekPctEl) weekPctEl.textContent = `${snap.weekProgress.toFixed(1)}%`;
+      if (monthPctEl) monthPctEl.textContent = `${snap.monthProgress.toFixed(1)}%`;
+      if (yearPctEl) yearPctEl.textContent = `${snap.yearProgress.toFixed(1)}%`;
+      if (weekNumEl) weekNumEl.textContent = String(snap.weekOfYear);
+
+      const weekendEl = document.getElementById('moyu-cd-weekend');
+      if (weekendEl) weekendEl.textContent = String(snap.daysToWeekend);
+
+      const payEl = document.getElementById('moyu-cd-payday');
+      const payUnitEl = document.getElementById('moyu-cd-payday-unit');
+      if (payEl) payEl.textContent = snap.daysToPayday === 0 ? '今日' : String(snap.daysToPayday);
+      if (payUnitEl) payUnitEl.textContent = snap.daysToPayday === 0 ? '发薪' : '天';
+
+      const lead = snap.holidays[0];
+      if (lead) {
+        const ln = document.getElementById('moyu-lead-h-name');
+        const ld = document.getElementById('moyu-lead-h-days');
+        if (ln) ln.innerHTML = `距${lead.name} <span class="mono text-xs text-[var(--text-tertiary)]">${lead.dateStr}</span>`;
+        if (ld) ld.textContent = String(lead.days);
       }
-    });
+
+      section!.querySelectorAll<HTMLElement>('.moyu-sub-holiday').forEach((tile, idx) => {
+        const h = snap.holidays[idx + 1];
+        if (!h) return;
+        const nEl = tile.querySelector('.moyu-sh-name');
+        const dEl = tile.querySelector('.moyu-sh-days');
+        if (nEl) nEl.textContent = `距${h.name} ${h.dateStr}`;
+        if (dEl) dEl.textContent = String(h.days);
+      });
+
+      // Live sync 7-day strip dates
+      const monday = new Date(snap.now);
+      monday.setDate(snap.now.getDate() - snap.dayOffset);
+      const tags = ['醒神开工', '火力全开', '胜利过半', '摸鱼充电', '坐等下班', '快乐双休', '养精蓄锐'];
+      section!.querySelectorAll<HTMLElement>('.moyu-week-day').forEach((card, i) => {
+        const d = new Date(monday);
+        d.setDate(monday.getDate() + i);
+        const dateEl = card.querySelector('.moyu-day-date');
+        if (dateEl) dateEl.textContent = `${d.getMonth() + 1}.${d.getDate()}`;
+        const badge = card.querySelector('.moyu-now-badge');
+        if (badge) badge.classList.toggle('hidden', i !== snap.dayOffset);
+        const tagEl = card.querySelector('.moyu-day-tag');
+        if (tagEl) tagEl.textContent = i < snap.dayOffset ? '✓ 已过' : tags[i];
+      });
+    }
+
+    if (!(section as any)._moyuBound) {
+      (section as any)._moyuBound = true;
+
+      prefsToggle?.addEventListener('click', () => prefsPanel?.classList.toggle('hidden'));
+
+      const onPrefChange = () => {
+        prefs = {
+          workStart: startSel?.value || prefs.workStart,
+          workEnd: endSel?.value || prefs.workEnd,
+          payDay: parseInt(paySel?.value || String(prefs.payDay), 10) || prefs.payDay,
+        };
+        saveMoyuPrefs(prefs);
+        renderSnapshot();
+      };
+      startSel?.addEventListener('change', onPrefChange);
+      endSel?.addEventListener('change', onPrefChange);
+      paySel?.addEventListener('change', onPrefChange);
+
+      quoteNext?.addEventListener('click', () => {
+        quoteIdx = (quoteIdx + 1) % MOYU_QUOTES.length;
+        if (quoteText) quoteText.textContent = MOYU_QUOTES[quoteIdx];
+      });
+
+      fishBtn?.addEventListener('click', () => {
+        counters.fish += 1;
+        saveDailyCounters(counters);
+        if (fishCountEl) fishCountEl.textContent = String(counters.fish);
+        if (checkinToast) checkinToast.textContent = `精神回血 +10% · 今日已摸鱼 ${counters.fish} 次`;
+      });
+
+      waterBtn?.addEventListener('click', () => {
+        counters.water += 1;
+        saveDailyCounters(counters);
+        if (waterCountEl) waterCountEl.textContent = `${counters.water}/8`;
+        if (checkinToast) {
+          checkinToast.textContent =
+            counters.water >= 8
+              ? `今日 8 杯水已达标！继续保持`
+              : `补水成功 · 距今日 8 杯目标还差 ${8 - counters.water} 杯`;
+        }
+      });
+
+      // Portal modal directly to document.body so .cv-auto (content-visibility) never clips fixed full-screen overlay
+      const staleModals = document.querySelectorAll('body > #moyu-fortune-modal');
+      const localModal = section.querySelector('#moyu-fortune-modal');
+      if (localModal) {
+        staleModals.forEach((m) => m.remove());
+        document.body.appendChild(localModal);
+      }
+
+      const fortuneModal = document.querySelector('body > #moyu-fortune-modal') as HTMLElement | null;
+      const shakeStage = fortuneModal?.querySelector('#fortune-shake-stage') as HTMLElement | null;
+      const stickStage = fortuneModal?.querySelector('#fortune-stick-stage') as HTMLElement | null;
+      const redrawBtn = fortuneModal?.querySelector('#fortune-redraw-btn') as HTMLElement | null;
+      const closeFortuneBtn = fortuneModal?.querySelector('#fortune-close-btn') as HTMLElement | null;
+      let lastFortuneIdx = -1;
+      let shakeTimer: ReturnType<typeof setTimeout> | null = null;
+      let prevOverflow = '';
+
+      function playBambooRattle() {
+        try {
+          const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          [0, 0.12, 0.25, 0.38].forEach((offset, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(420 + i * 65, ctx.currentTime + offset);
+            osc.frequency.exponentialRampToValueAtTime(140, ctx.currentTime + offset + 0.045);
+            gain.gain.setValueAtTime(0.05, ctx.currentTime + offset);
+            gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.05);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(ctx.currentTime + offset);
+            osc.stop(ctx.currentTime + offset + 0.055);
+          });
+          setTimeout(() => ctx.close().catch(() => {}), 700);
+        } catch {}
+      }
+
+      function openAndDrawBambooFortune() {
+        if (!fortuneModal || !shakeStage || !stickStage) return;
+        if (shakeTimer) clearTimeout(shakeTimer);
+
+        if (fortuneModal.classList.contains('hidden')) {
+          prevOverflow = document.body.style.overflow;
+          document.body.style.overflow = 'hidden';
+        }
+        fortuneModal.classList.remove('hidden');
+        fortuneModal.classList.add('flex');
+        stickStage.classList.add('hidden');
+        stickStage.classList.remove('flex');
+        shakeStage.classList.remove('hidden');
+        shakeStage.classList.add('flex');
+
+        let idx = Math.floor(Math.random() * CODE_FORTUNES.length);
+        if (idx === lastFortuneIdx) idx = (idx + 1) % CODE_FORTUNES.length;
+        lastFortuneIdx = idx;
+        const pick = CODE_FORTUNES[idx];
+
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        if (!reduceMotion) playBambooRattle();
+
+        shakeTimer = setTimeout(() => {
+          shakeStage.classList.add('hidden');
+          shakeStage.classList.remove('flex');
+          stickStage.classList.remove('hidden');
+          stickStage.classList.add('flex');
+
+          const noEl = document.getElementById('fortune-stick-no');
+          const rankEl = document.getElementById('fortune-stick-rank');
+          const titleEl = document.getElementById('fortune-stick-title');
+          const poemEl = document.getElementById('fortune-stick-poem');
+          const detailEl = document.getElementById('fortune-stick-detail');
+          if (noEl) noEl.textContent = pick.lotNo;
+          if (rankEl) rankEl.textContent = pick.rank;
+          if (titleEl) titleEl.textContent = pick.title;
+          if (poemEl) poemEl.textContent = pick.poem;
+          if (detailEl) detailEl.textContent = pick.detail;
+
+          // Re-trigger pop animation on redraw
+          const stickCard = stickStage.querySelector('.fortune-bamboo-stick') as HTMLElement | null;
+          if (stickCard) {
+            stickCard.style.animation = 'none';
+            void stickCard.offsetHeight;
+            stickCard.style.animation = '';
+          }
+
+          if (fortuneEl) {
+            fortuneEl.innerHTML = `<span class="mono font-bold text-[var(--algo-magenta)] mr-1.5">[${pick.rank}]</span><strong class="text-[var(--text-primary)] mr-1">${pick.title}</strong>· ${pick.detail}`;
+          }
+        }, reduceMotion ? 0 : 580);
+      }
+
+      function closeFortuneModal() {
+        if (!fortuneModal) return;
+        if (shakeTimer) clearTimeout(shakeTimer);
+        fortuneModal.classList.add('hidden');
+        fortuneModal.classList.remove('flex');
+        document.body.style.overflow = prevOverflow;
+      }
+
+      drawBtn?.addEventListener('click', openAndDrawBambooFortune);
+      redrawBtn?.addEventListener('click', openAndDrawBambooFortune);
+      closeFortuneBtn?.addEventListener('click', closeFortuneModal);
+      fortuneModal?.addEventListener('click', (e) => {
+        if (e.target === fortuneModal) closeFortuneModal();
+      });
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && fortuneModal && !fortuneModal.classList.contains('hidden')) {
+          closeFortuneModal();
+        }
+      });
+
+      const dayCards = section.querySelectorAll<HTMLElement>('.moyu-week-day');
+      dayCards.forEach((card, idx) => {
+        card.addEventListener('click', () => {
+          dayCards.forEach((c) => c.classList.remove('ring-2', 'ring-[var(--algo-amber)]'));
+          card.classList.add('ring-2', 'ring-[var(--algo-amber)]');
+          if (quoteText) quoteText.textContent = WEEKDAY_TIPS[idx];
+        });
+      });
+
+      window.addEventListener('tomatox:moyu-prefs-change', (ev: any) => {
+        if (ev?.detail) {
+          prefs = ev.detail;
+          renderSnapshot();
+        }
+      });
+    }
+
+    renderSnapshot();
+    moyuTickTimer = setInterval(() => {
+      if (!document.hidden && document.getElementById('moyu-weekly-section')) {
+        renderSnapshot();
+      }
+    }, 1000);
   }
 
-  setupWeeklyCalendarSync();
-  document.addEventListener('astro:page-load', setupWeeklyCalendarSync);
+  initMoyuWeeklyDashboard();
+  document.addEventListener('astro:page-load', initMoyuWeeklyDashboard);
+  document.addEventListener('astro:before-preparation', () => {
+    if (moyuTickTimer) {
+      clearInterval(moyuTickTimer);
+      moyuTickTimer = null;
+    }
+  });
 </script>
