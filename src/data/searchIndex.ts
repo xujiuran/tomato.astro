@@ -5,7 +5,7 @@ export interface SearchItem {
   category: 'nav' | 'post' | 'tool' | 'thought' | 'action';
   categoryLabel: string;
   url?: string;
-  actionId?: 'toggle-theme' | 'toggle-festive' | 'swarm-rebuild' | 'copy-link' | 'scroll-top' | 'open-rss' | 'open-github' | 'toggle-zen';
+  actionId?: 'toggle-theme' | 'toggle-festive' | 'copy-link' | 'scroll-top' | 'open-rss' | 'open-github' | 'toggle-zen';
   iconType: 'nav' | 'post' | 'tool' | 'thought' | 'action';
   badge?: string;
   keywords?: string[];
@@ -34,17 +34,6 @@ export const searchIndex: SearchItem[] = [
     iconType: 'action',
     badge: 'Xmas',
     keywords: ['christmas', 'xmas', 'snow', 'festive', '圣诞', '圣诞节', '雪花', '节日', '主题'],
-  },
-  {
-    id: 'act-swarm-rebuild',
-    title: 'Swarm 协作光标重建本页',
-    description: '清空画布并召唤多人协作光标现场重绘当前页面 (Alt+Shift+S)',
-    category: 'action',
-    categoryLabel: '快捷指令',
-    actionId: 'swarm-rebuild',
-    iconType: 'action',
-    badge: 'Swarm',
-    keywords: ['swarm', 'cursor', 'rebuild', 'figma', '光标', '重建', '重绘', '演出', '动画', '彩蛋'],
   },
   {
     id: 'act-copy-link',

@@ -109,7 +109,7 @@
     category: 'nav' | 'post' | 'tool' | 'thought' | 'action';
     categoryLabel: string;
     url?: string;
-    actionId?: 'toggle-theme' | 'toggle-festive' | 'swarm-rebuild' | 'copy-link' | 'scroll-top' | 'open-rss' | 'open-github' | 'toggle-zen';
+    actionId?: 'toggle-theme' | 'toggle-festive' | 'copy-link' | 'scroll-top' | 'open-rss' | 'open-github' | 'toggle-zen';
     iconType: 'nav' | 'post' | 'tool' | 'thought' | 'action';
     badge?: string;
     keywords?: string[];
@@ -401,12 +401,6 @@
               }
             }
             showToast(wasActive ? '已关闭圣诞限定主题' : '已开启圣诞限定主题');
-            break;
-          }
-          case 'swarm-rebuild': {
-            if (typeof (window as any).__startSwarmRebuild === 'function') {
-              (window as any).__startSwarmRebuild();
-            }
             break;
           }
           case 'copy-link': {

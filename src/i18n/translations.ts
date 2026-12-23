@@ -42,7 +42,6 @@ export const translations = {
       licensePost: ' 协议共享。',
       links: '友链',
       rss: 'RSS',
-      swarmRebuild: 'Swarm 重建',
       poweredBy: 'Astro 驱动',
     },
     home: {
@@ -258,7 +257,6 @@ export const translations = {
       licensePost: '.',
       links: 'Links',
       rss: 'RSS',
-      swarmRebuild: 'Swarm Rebuild',
       poweredBy: 'Powered by Astro',
     },
     home: {
